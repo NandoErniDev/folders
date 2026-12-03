@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { CheckIcon, CloseIcon, CopyIcon, DragIcon } from './icons'
-import { SymbolPicker } from './Inspector'
+import { SymbolPicker } from './SymbolPicker'
 
 type DialogProps = {
   title: string
@@ -234,6 +234,37 @@ export function SymbolsDialog({
       wide
     >
       <SymbolPicker onPick={onPick} onClose={onClose} />
+    </Dialog>
+  )
+}
+
+export function NewProjectDialog({
+  onClose,
+  onConfirm,
+}: {
+  onClose: () => void
+  onConfirm: () => void
+}) {
+  return (
+    <Dialog
+      title="Start a new project?"
+      subtitle="This clears the subject, folder colour, style and adjustments."
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className="btn btn-primary" onClick={onConfirm}>
+            Start new
+          </button>
+        </>
+      }
+    >
+      <p className="text-[12.5px] leading-relaxed text-ink-2">
+        Your current icon has not been downloaded. Export a PNG or an ICNS first if you want to keep
+        it.
+      </p>
     </Dialog>
   )
 }
