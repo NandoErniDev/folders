@@ -166,17 +166,18 @@ export function buildPalette(hex: string, style: FolderStyle): Palette {
   const source = style === 'mono' ? desaturate(hex, 0.92) : hex
   const sourceHsl = hexToHsl(source)
   const frontMid = faceColor(source, tuning)
-  // The back is not one flat tint either: the lit top edge is softer and less
-  // saturated, and the colour deepens to full chroma where the paper meets it.
+  // The back is not one flat tint either: Apple holds a soft, slightly
+  // desaturated tone down the whole tab and only lets the colour deepen over
+  // the last stretch, where the paper face meets it.
   const backTop = hslToHex({
     h: sourceHsl.h + tuning.hueBack,
-    s: clamp(sourceHsl.s * tuning.backSat * 0.68, 0, 0.9),
-    l: clamp(sourceHsl.l + 0.004, 0.05, 0.9),
+    s: clamp(sourceHsl.s * tuning.backSat * 0.75, 0, 0.9),
+    l: clamp(sourceHsl.l + 0.002, 0.05, 0.9),
   })
   const backUpper = hslToHex({
     h: sourceHsl.h + tuning.hueBack,
-    s: clamp(sourceHsl.s * tuning.backSat * 0.82, 0, 0.92),
-    l: clamp(sourceHsl.l + tuning.backDrop * 0.3, 0.05, 0.9),
+    s: clamp(sourceHsl.s * tuning.backSat * 0.91, 0, 0.92),
+    l: clamp(sourceHsl.l + tuning.backDrop * 0.66, 0.05, 0.9),
   })
   const backBottom = hslToHex({
     h: sourceHsl.h + tuning.hueBack,
