@@ -5,6 +5,14 @@ import type { Subject } from '../lib/subject'
 
 export type LayerMode = 'above' | 'behind'
 
+/** One owner for the adjustment bounds used by drag, keys and persistence. */
+export const ADJUST_LIMITS = {
+  x: { min: -460, max: 460 },
+  y: { min: -520, max: 460 },
+  scale: { min: 0.25, max: 2.4 },
+  rotation: { min: -180, max: 180 },
+} as const
+
 export type Adjust = {
   scale: number
   x: number
@@ -49,10 +57,10 @@ function sanitizeAdjust(value: unknown): Adjust {
   if (!value || typeof value !== 'object') return { ...DEFAULT_ADJUST }
   const raw = value as Partial<Adjust>
   return {
-    scale: clamp(Number(raw.scale ?? 1), 0.25, 2.4),
-    x: clamp(Number(raw.x ?? 0), -460, 460),
-    y: clamp(Number(raw.y ?? 0), -520, 460),
-    rotation: clamp(Number(raw.rotation ?? 0), -180, 180),
+    scale: clamp(Number(raw.scale ?? 1), ADJUST_LIMITS.scale.min, ADJUST_LIMITS.scale.max),
+    x: clamp(Number(raw.x ?? 0), ADJUST_LIMITS.x.min, ADJUST_LIMITS.x.max),
+    y: clamp(Number(raw.y ?? 0), ADJUST_LIMITS.y.min, ADJUST_LIMITS.y.max),
+    rotation: clamp(Number(raw.rotation ?? 0), ADJUST_LIMITS.rotation.min, ADJUST_LIMITS.rotation.max),
     layer: raw.layer === 'behind' ? 'behind' : 'above',
     shadow: raw.shadow !== false,
   }

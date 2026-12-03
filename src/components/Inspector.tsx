@@ -383,7 +383,7 @@ function SliderRow({
 function MiniFolder({ palette }: { palette: Palette }) {
   return (
     <svg viewBox="42 116 940 806" className="h-[30px] w-[38px]" aria-hidden="true">
-      <path d={FOLDER_GEOMETRY.back} fill={palette.backBottom} />
+      <path d={FOLDER_GEOMETRY.back} fill={palette.backUpper} />
       <path d={FOLDER_GEOMETRY.front} fill={palette.frontMid} />
     </svg>
   )
