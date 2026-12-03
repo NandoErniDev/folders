@@ -35,7 +35,7 @@ export function FolderArt({
   className,
   title,
 }: FolderArtProps) {
-  const { back, front, frontTop, frontBottom, backTop, stage } = FOLDER_GEOMETRY
+  const { back, front, left, right, frontTop, frontBottom, backTop, stage } = FOLDER_GEOMETRY
   const box = subject ? subjectBox(subject.aspect, adjust.scale) : null
   const centerX = stage.x + adjust.x
   const centerY = stage.y + adjust.y
@@ -112,9 +112,9 @@ export function FolderArt({
           id={`${uid}-inner`}
           gradientUnits="userSpaceOnUse"
           x1="0"
-          y1={frontTop + 5}
+          y1={frontTop + 3}
           x2="0"
-          y2={frontTop + 33}
+          y2={frontTop + 29}
         >
           <stop offset="0" stopColor={palette.backBottom} stopOpacity={palette.inner} />
           <stop offset="1" stopColor={palette.backBottom} stopOpacity="0" />
@@ -123,9 +123,9 @@ export function FolderArt({
         <linearGradient
           id={`${uid}-side`}
           gradientUnits="userSpaceOnUse"
-          x1="42"
+          x1={left}
           y1="0"
-          x2="982"
+          x2={right}
           y2="0"
         >
           <stop offset="0" stopColor={palette.backBottom} stopOpacity={palette.side} />
@@ -146,18 +146,6 @@ export function FolderArt({
           <stop offset="1" stopColor={palette.backBottom} stopOpacity="0.08" />
         </linearGradient>
 
-        <linearGradient
-          id={`${uid}-backRim`}
-          gradientUnits="userSpaceOnUse"
-          x1="0"
-          y1={backTop}
-          x2="0"
-          y2={backTop + 90}
-        >
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.22" />
-          <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
-        </linearGradient>
-
         <filter id={`${uid}-iconShadow`} x="-14%" y="-12%" width="128%" height="132%">
           <feDropShadow dx="0" dy="11" stdDeviation="11" floodColor="#000000" floodOpacity="0.18" />
         </filter>
@@ -169,25 +157,23 @@ export function FolderArt({
         <clipPath id={`${uid}-frontClip`}>
           <path d={front} />
         </clipPath>
-        <clipPath id={`${uid}-backClip`}>
-          <path d={back} />
-        </clipPath>
       </defs>
 
       <g filter={`url(#${uid}-iconShadow)`}>
         <path d={back} fill={`url(#${uid}-back)`} />
-        <g clipPath={`url(#${uid}-backClip)`}>
-          <path d={back} fill="none" stroke={`url(#${uid}-backRim)`} strokeWidth="8" />
-        </g>
 
         <path d={front} fill={`url(#${uid}-front)`} />
 
         <g clipPath={`url(#${uid}-frontClip)`}>
           <rect x="0" y={frontTop} width="1024" height="22" fill={`url(#${uid}-topGlow)`} />
-          <path d={front} fill="none" stroke={`url(#${uid}-topRim)`} strokeWidth="11" />
-          <rect x="0" y={frontTop + 5} width="1024" height="28" fill={`url(#${uid}-inner)`} />
+          <path d={front} fill="none" stroke={`url(#${uid}-topRim)`} strokeWidth="8" />
+          <rect x="0" y={frontTop + 3} width="1024" height="26" fill={`url(#${uid}-inner)`} />
           <rect x="0" y="0" width="1024" height="1024" fill={`url(#${uid}-side)`} />
           <rect x="0" y={frontBottom - 44} width="1024" height="44" fill={`url(#${uid}-lip)`} />
+          {/* Two soft steps where the folded paper stacks above the bottom edge. */}
+          <rect x={left} y={frontBottom - 96} width={right - left} height="2" fill="#FFFFFF" opacity="0.04" />
+          <rect x={left} y={frontBottom - 90} width={right - left} height="9" fill={palette.backBottom} opacity="0.022" />
+          <rect x={left} y={frontBottom - 61} width={right - left} height="1.5" fill="#FFFFFF" opacity="0.032" />
 
           {adjust.layer === 'behind' && showSubject && box ? (
             <g filter={adjust.shadow ? `url(#${uid}-subjectShadow)` : undefined}>

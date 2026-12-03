@@ -62,7 +62,7 @@ const TUNING: Record<FolderStyle, Tuning> = {
     hueFace: -5.6,
     hueBack: -2.6,
     rim: 0.12,
-    inner: 0.085,
+    inner: 0.16,
     side: 0.22,
   },
   light: {
@@ -74,7 +74,7 @@ const TUNING: Record<FolderStyle, Tuning> = {
     hueFace: -3,
     hueBack: -2,
     rim: 0.16,
-    inner: 0.07,
+    inner: 0.13,
     side: 0.2,
   },
   dark: {
@@ -86,7 +86,7 @@ const TUNING: Record<FolderStyle, Tuning> = {
     hueFace: -2,
     hueBack: -2,
     rim: 0.1,
-    inner: 0.1,
+    inner: 0.17,
     side: 0.3,
   },
   mono: {
@@ -98,7 +98,7 @@ const TUNING: Record<FolderStyle, Tuning> = {
     hueFace: 0,
     hueBack: 0,
     rim: 0.12,
-    inner: 0.075,
+    inner: 0.14,
     side: 0.22,
   },
 }
@@ -211,10 +211,11 @@ export const FOLDER_GEOMETRY = {
     'M42 200C42 156 76 124 119 124L310 124C342 124 404 197 470 197L909 197C951 197 982 229 982 271L982 839C982 881 949 914 907 914L117 914C75 914 42 881 42 839Z',
   front:
     'M42 333C42 291 75 258 117 258L907 258C949 258 982 291 982 333L982 839C982 881 949 914 907 914L117 914C75 914 42 881 42 839Z',
+  left: 42,
+  right: 982,
   frontTop: 258,
   frontBottom: 914,
   backTop: 124,
-  shoulder: 197,
   stage: { x: 512, y: 586 },
 } as const
 
