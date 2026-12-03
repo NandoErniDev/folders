@@ -1,3 +1,5 @@
+import { clampAspect } from './subject'
+
 /** Maximum edge length kept after import — plenty for a 1024 px icon. */
 const MAX_EDGE = 1600
 const MAX_BYTES = 30 * 1024 * 1024
@@ -81,7 +83,7 @@ export async function importImageFile(file: File): Promise<ImportedImage> {
   const needsFlatten = file.type === 'image/svg+xml'
 
   if (!needsResize && !needsFlatten && /^image\/(png|webp|gif|avif)$/i.test(file.type)) {
-    return { src: dataUrl, aspect: width / height, name: baseName(file.name, 'Image') }
+    return { src: dataUrl, aspect: clampAspect(width / height), name: baseName(file.name, 'Image') }
   }
 
   const scale = needsResize ? MAX_EDGE / Math.max(width, height) : 1
@@ -97,7 +99,7 @@ export async function importImageFile(file: File): Promise<ImportedImage> {
 
   return {
     src: await canvasToPng(canvas),
-    aspect: targetWidth / targetHeight,
+    aspect: clampAspect(targetWidth / targetHeight),
     name: baseName(file.name, 'Image'),
   }
 }
@@ -235,7 +237,7 @@ export async function removeFlatBackground(
 
   context.putImageData(imageData, 0, 0)
   const trimmed = trimTransparent(canvas)
-  return { src: await canvasToPng(trimmed), aspect: trimmed.width / trimmed.height }
+  return { src: await canvasToPng(trimmed), aspect: clampAspect(trimmed.width / trimmed.height) }
 }
 
 function trimTransparent(canvas: HTMLCanvasElement): HTMLCanvasElement {

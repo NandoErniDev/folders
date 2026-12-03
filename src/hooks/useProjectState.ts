@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FOLDER_COLORS, buildPalette, type FolderStyle, type Palette } from '../lib/folder'
 import { normalizeHex } from '../lib/color'
-import type { Subject } from '../lib/subject'
+import { clampAspect, type Subject } from '../lib/subject'
 
 export type LayerMode = 'above' | 'behind'
 
@@ -69,7 +69,7 @@ function sanitizeAdjust(value: unknown): Adjust {
 function sanitizeSubject(value: unknown): Subject | null {
   if (!value || typeof value !== 'object') return null
   const raw = value as Record<string, unknown>
-  const aspect = clamp(Number(raw.aspect ?? 1), 0.05, 20)
+  const aspect = clampAspect(Number(raw.aspect ?? 1))
   const name = typeof raw.name === 'string' && raw.name.length > 0 ? raw.name.slice(0, 120) : 'Subject'
   if (raw.kind === 'image' && typeof raw.src === 'string' && raw.src.startsWith('data:image/')) {
     return { kind: 'image', src: raw.src, aspect, name }
@@ -153,7 +153,13 @@ export function useProjectState(): ProjectController {
   const resetAdjust = useCallback(() => {
     setProject((current) => ({
       ...current,
-      adjust: { ...DEFAULT_ADJUST, layer: current.adjust.layer },
+      // Reset means size, position and rotation: the subject's layer and its
+      // contact shadow are presentation choices, kept as they were.
+      adjust: {
+        ...DEFAULT_ADJUST,
+        layer: current.adjust.layer,
+        shadow: current.adjust.shadow,
+      },
     }))
   }, [])
 
