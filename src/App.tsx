@@ -272,24 +272,25 @@ export default function App() {
     [push],
   )
 
-  const handleCopy = useCallback(async () => {
+  const handleCopy = useCallback(() => {
     const svg = svgRef.current
     if (!svg) return
     setBusy('copy')
-    try {
-      const blob = await renderPng(svg, 1024)
-      await copyPngToClipboard(blob)
-      push('Copied. In Finder press ⌘I, click the small icon, then ⌘V.', 'success')
-    } catch (error) {
-      push(
-        error instanceof Error
-          ? error.message
-          : 'This browser could not copy the image. Download the PNG instead.',
-        'error',
+    // Safari only permits a clipboard write inside the click gesture, so the
+    // ClipboardItem is created now and given a promise for the finished PNG.
+    const png = renderPng(svg, 1024)
+    void png.catch(() => {})
+    void copyPngToClipboard(png)
+      .then(() => push('Copied. In Finder press ⌘I, click the small icon, then ⌘V.', 'success'))
+      .catch((error: unknown) =>
+        push(
+          error instanceof Error
+            ? error.message
+            : 'This browser could not copy the image. Download the PNG instead.',
+          'error',
+        ),
       )
-    } finally {
-      setBusy(null)
-    }
+      .finally(() => setBusy(null))
   }, [push])
 
   const handleDragStart = useCallback(
