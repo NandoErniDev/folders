@@ -33,8 +33,6 @@ export const DEFAULT_ADJUST: Adjust = {
   shadow: true,
 }
 
-const BEHIND_OFFSET = -220
-
 export function defaultProject(): Project {
   return {
     subject: null,
@@ -137,23 +135,16 @@ export function useProjectState(): ProjectController {
   }, [])
 
   const patchAdjust = useCallback((patch: Partial<Adjust>) => {
-    setProject((current) => {
-      const next = { ...current.adjust, ...patch }
-      // Keep the subject visible when it moves from the front to the inside.
-      if (patch.layer === 'behind' && next.y > -120) next.y = BEHIND_OFFSET
-      if (patch.layer === 'above' && next.y <= -120) next.y = 0
-      return { ...current, adjust: sanitizeAdjust(next) }
-    })
+    setProject((current) => ({
+      ...current,
+      adjust: sanitizeAdjust({ ...current.adjust, ...patch }),
+    }))
   }, [])
 
   const resetAdjust = useCallback(() => {
     setProject((current) => ({
       ...current,
-      adjust: {
-        ...DEFAULT_ADJUST,
-        layer: current.adjust.layer,
-        y: current.adjust.layer === 'behind' ? BEHIND_OFFSET : 0,
-      },
+      adjust: { ...DEFAULT_ADJUST, layer: current.adjust.layer },
     }))
   }, [])
 

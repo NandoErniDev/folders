@@ -13,13 +13,13 @@ then export a real icon macOS accepts — or copy it and paste it straight into 
   symbol library, or a description that resolves to a symbol or a generated abstract mark.
 - **A real Finder folder** — the silhouette, tab, rim, inner shadow, flap highlight and
   bottom lip are constructed as vector geometry on a 1024 × 1024 canvas. Recolouring
-  retunes the material in HSL (lift, chroma cap, small warm hue shift) instead of laying
+  retunes the material in HSL (lift, chroma cap, small cool hue shift) instead of laying
   a flat tint over one drawing.
 - **12 colours + HEX** — Finder blue, graphite, silver, black, red, orange, yellow, green,
   teal, cyan, purple, pink, plus a native picker and a hex field.
 - **4 styles** — Standard, Dark, Light and Mono, each with its own light response.
 - **Adjustments** — size, rotation, horizontal/vertical drag, arrow-key nudging, layering
-  (on top of the folder or inside it, clipped by the back panel), contact shadow, reset.
+  (on top of the folder, or inside it: clipped to the paper face), contact shadow, reset.
 - **Exports** — 1024 × 1024 PNG with a true alpha channel, a genuine `.icns` containing
   16–1024 px variants, and copy-to-clipboard for the Finder workflow.
 - **Private** — no uploads, no account, no analytics. The project is remembered in
