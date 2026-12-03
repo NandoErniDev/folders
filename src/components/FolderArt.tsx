@@ -92,7 +92,8 @@ export function FolderArt({
           y2={frontTop}
         >
           <stop offset="0" stopColor={palette.backTop} />
-          <stop offset="0.55" stopColor={palette.backUpper} />
+          <stop offset="0.5" stopColor={palette.backTop} />
+          <stop offset="0.78" stopColor={palette.backUpper} />
           <stop offset="1" stopColor={palette.backBottom} />
         </linearGradient>
 
