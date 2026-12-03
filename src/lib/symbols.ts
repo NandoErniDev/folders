@@ -22,7 +22,7 @@ export const SYMBOLS: SymbolDef[] = [
     id: 'camera',
     name: 'Camera',
     keywords: ['camera', 'photo', 'photography', 'picture', 'shot', 'lens'],
-    body: '<path d="M74 72 84 56a8 8 0 0 1 7-4h18a8 8 0 0 1 7 4l10 16"/><rect x="30" y="72" width="140" height="86" rx="20"/><circle cx="100" cy="115" r="24"/><circle cx="140" cy="94" r="4" fill="currentColor" stroke="none"/>',
+    body: '<path d="M74 72 36 72h140v86H30Z" fill="none"/><path d="M74 72 84 56a8 8 0 0 1 7-4h18a8 8 0 0 1 7 4l10 16"/><rect x="30" y="72" width="140" height="86" rx="20"/><circle cx="100" cy="115" r="24"/><circle cx="140" cy="94" r="4" fill="currentColor" stroke="none"/>',
   },
   {
     id: 'mountain',
@@ -257,9 +257,15 @@ export function matchSymbol(description: string): SymbolDef | null {
     let score = 0
     for (const token of tokens) {
       for (const keyword of symbol.keywords) {
-        if (token === keyword) score += 6
-        else if (keyword.startsWith(token) || token.startsWith(keyword)) score += 3
-        else if (keyword.includes(token) && token.length > 3) score += 1.5
+        const shorter = Math.min(token.length, keyword.length)
+        if (token === keyword) {
+          score += 6
+        } else if (shorter >= 5 && (keyword.startsWith(token) || token.startsWith(keyword))) {
+          // "mountaineer" may mean mountain; "starter" must not become star.
+          score += 3
+        } else if (token.length >= 5 && keyword.includes(token)) {
+          score += 1.5
+        }
       }
       if (symbol.name.toLowerCase() === token) score += 8
     }

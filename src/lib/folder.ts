@@ -43,10 +43,34 @@ type Tuning = {
  * The offsets were measured against the shipping Big Sur folder icon.
  */
 const TUNING: Record<FolderStyle, Tuning> = {
-  standard: { face: [0.18, 0.12], back: [-0.045, -0.14], rim: 0.22, inner: 0.02, side: 0.05 },
-  light: { face: [0.26, 0.02], back: [-0.015, -0.26], rim: 0.3, inner: 0.02, side: 0.045 },
-  dark: { face: [-0.14, 0.02], back: [-0.3, -0.1], rim: 0.12, inner: 0.06, side: 0.12 },
-  mono: { face: [0.18, 0.04], back: [-0.05, -0.02], rim: 0.2, inner: 0.02, side: 0.05 },
+  standard: {
+    face: [0.18, 0.12],
+    back: [-0.045, -0.14],
+    rim: 0.22,
+    inner: 0.02,
+    side: 0.05,
+  },
+  light: {
+    face: [0.26, 0.02],
+    back: [-0.015, -0.26],
+    rim: 0.3,
+    inner: 0.02,
+    side: 0.045,
+  },
+  dark: {
+    face: [-0.14, 0.02],
+    back: [-0.3, -0.1],
+    rim: 0.12,
+    inner: 0.06,
+    side: 0.12,
+  },
+  mono: {
+    face: [0.18, 0.04],
+    back: [-0.05, -0.02],
+    rim: 0.2,
+    inner: 0.02,
+    side: 0.05,
+  },
 }
 
 export type Palette = {
@@ -62,7 +86,6 @@ export type Palette = {
   inner: number
   side: number
   ink: string
-  swatch: string
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
@@ -132,7 +155,6 @@ export function buildPalette(hex: string, style: FolderStyle): Palette {
     inner: tuning.inner,
     side: tuning.side,
     ink: artworkInk(source, frontMid, style === 'dark'),
-    swatch: frontMid,
   }
 }
 
@@ -150,7 +172,6 @@ export const FOLDER_GEOMETRY = {
   frontBottom: 877,
   backTop: 108,
   shoulder: 184,
-  box: { x: 40, y: 108, width: 946, height: 802 },
   stage: { x: 512, y: 564 },
 } as const
 
