@@ -1,19 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  FOLDER_COLORS,
-  buildPalette,
-  type FolderStyle,
-  type Palette,
-} from '../lib/folder'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FOLDER_COLORS, buildPalette, type FolderStyle, type Palette } from '../lib/folder'
 import { normalizeHex } from '../lib/color'
 import type { Subject } from '../lib/subject'
+
+export type LayerMode = 'above' | 'behind'
 
 export type Adjust = {
   scale: number
   x: number
   y: number
   rotation: number
-  layer: 'above' | 'behind'
+  layer: LayerMode
   shadow: boolean
 }
 
@@ -24,44 +21,58 @@ export type Project = {
   adjust: Adjust
 }
 
+const STORAGE_KEY = 'folder-studio.project.v1'
+const STYLES: FolderStyle[] = ['standard', 'dark', 'light', 'mono']
+
 export const DEFAULT_ADJUST: Adjust = {
   scale: 1,
   x: 0,
   y: 0,
   rotation: 0,
-  layer: 'behind',
-  shadow: false,
+  layer: 'above',
+  shadow: true,
 }
 
-const STYLES: FolderStyle[] = ['standard', 'dark', 'light', 'mono']
-const STORAGE_KEY = 'folders.project.v1'
+export function defaultProject(): Project {
+  return {
+    subject: null,
+    color: FOLDER_COLORS[0].hex,
+    style: 'standard',
+    adjust: { ...DEFAULT_ADJUST },
+  }
+}
 
-function defaultProject(): Project {
-  return { subject: null, color: FOLDER_COLORS[0].hex, style: 'standard', adjust: { ...DEFAULT_ADJUST } }
+const clamp = (value: number, min: number, max: number) =>
+  Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : 0
+
+function sanitizeAdjust(value: unknown): Adjust {
+  if (!value || typeof value !== 'object') return { ...DEFAULT_ADJUST }
+  const raw = value as Partial<Adjust>
+  return {
+    scale: clamp(Number(raw.scale ?? 1), 0.25, 2.4),
+    x: clamp(Number(raw.x ?? 0), -460, 460),
+    y: clamp(Number(raw.y ?? 0), -520, 460),
+    rotation: clamp(Number(raw.rotation ?? 0), -180, 180),
+    layer: raw.layer === 'behind' ? 'behind' : 'above',
+    shadow: raw.shadow !== false,
+  }
 }
 
 function sanitizeSubject(value: unknown): Subject | null {
   if (!value || typeof value !== 'object') return null
-  const subject = value as Record<string, unknown>
-  const src = typeof subject.src === 'string' ? subject.src : null
-  const aspect = typeof subject.aspect === 'number' && Number.isFinite(subject.aspect) ? subject.aspect : null
-  if (!src || src.length > 12_000_000 || !aspect || aspect <= 0.01 || aspect > 100) return null
-  const label = typeof subject.label === 'string' ? subject.label.slice(0, 80) : 'Subject'
-  return { src, aspect, label }
-}
-
-function sanitizeAdjust(value: unknown): Adjust {
-  const adjust = value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
-  const num = (input: unknown, fallback: number, min: number, max: number) =>
-    typeof input === 'number' && Number.isFinite(input) ? Math.min(max, Math.max(min, input)) : fallback
-  return {
-    scale: num(adjust.scale, DEFAULT_ADJUST.scale, 0.4, 1.6),
-    x: num(adjust.x, DEFAULT_ADJUST.x, -1024, 1024),
-    y: num(adjust.y, DEFAULT_ADJUST.y, -1024, 1024),
-    rotation: num(adjust.rotation, DEFAULT_ADJUST.rotation, -180, 180),
-    layer: adjust.layer === 'above' ? 'above' : 'behind',
-    shadow: adjust.shadow === true,
+  const raw = value as Record<string, unknown>
+  const aspect = clamp(Number(raw.aspect ?? 1), 0.05, 20)
+  const name = typeof raw.name === 'string' && raw.name.length > 0 ? raw.name.slice(0, 120) : 'Subject'
+  if (raw.kind === 'image' && typeof raw.src === 'string' && raw.src.startsWith('data:image/')) {
+    return { kind: 'image', src: raw.src, aspect, name }
   }
+  if (raw.kind === 'symbol' && typeof raw.symbolId === 'string') {
+    return { kind: 'symbol', symbolId: raw.symbolId, aspect: 1, name }
+  }
+  if (raw.kind === 'abstract' && typeof raw.seed === 'string') {
+    return { kind: 'abstract', seed: raw.seed.slice(0, 160), aspect: 1, name }
+  }
+  return null
 }
 
 function loadProject(): Project {
@@ -74,8 +85,6 @@ function loadProject(): Project {
       ? (parsed.style as FolderStyle)
       : 'standard'
     const adjust = sanitizeAdjust(parsed.adjust)
-    // Projects saved before the folder redraw kept an upward offset for "Inside".
-    if (adjust.layer === 'behind' && adjust.y <= -120) adjust.y = 0
     return {
       subject: sanitizeSubject(parsed.subject),
       color: color ?? FOLDER_COLORS[0].hex,
@@ -96,50 +105,98 @@ export type ProjectController = {
   resetAdjust: () => void
   setColor: (hex: string) => void
   setStyle: (style: FolderStyle) => void
+  resetAll: () => void
+  subjectRevision: number
+  canPersist: boolean
 }
 
-/**
- * The subject keeps its position when the folder colour or style changes, so
- * only a new subject or an explicit reset moves it. The whole project is saved
- * so a reload — or a crash — never loses the composition.
- */
 export function useProjectState(): ProjectController {
-  const [project, setProject] = useState<Project>(loadProject)
+  const [project, setProject] = useState<Project>(() => loadProject())
+  const [subjectRevision, setSubjectRevision] = useState(0)
+  const [canPersist, setCanPersist] = useState(true)
+  const firstWrite = useRef(true)
 
-  const palette = useMemo(() => buildPalette(project.color, project.style), [project.color, project.style])
-  const paletteOf = useCallback((style: FolderStyle) => buildPalette(project.color, style), [project.color])
+  const palette = useMemo(
+    () => buildPalette(project.color, project.style),
+    [project.color, project.style],
+  )
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(project))
-    } catch {
-      // Storage can be full or blocked; the session still works without it.
-    }
-  }, [project])
+  const paletteOf = useCallback(
+    (style: FolderStyle) => buildPalette(project.color, style),
+    [project.color],
+  )
 
   const setSubject = useCallback((subject: Subject | null, keepAdjust = false) => {
     setProject((current) => ({
       ...current,
       subject,
-      adjust: keepAdjust || !subject ? current.adjust : { ...DEFAULT_ADJUST },
+      adjust: keepAdjust ? current.adjust : { ...DEFAULT_ADJUST },
     }))
+    setSubjectRevision((revision) => revision + 1)
   }, [])
 
   const patchAdjust = useCallback((patch: Partial<Adjust>) => {
-    setProject((current) => ({ ...current, adjust: { ...current.adjust, ...patch } }))
+    setProject((current) => ({
+      ...current,
+      adjust: sanitizeAdjust({ ...current.adjust, ...patch }),
+    }))
   }, [])
 
   const resetAdjust = useCallback(() => {
-    setProject((current) => ({ ...current, adjust: { ...DEFAULT_ADJUST, layer: current.adjust.layer } }))
+    setProject((current) => ({
+      ...current,
+      adjust: { ...DEFAULT_ADJUST, layer: current.adjust.layer },
+    }))
   }, [])
 
   const setColor = useCallback((hex: string) => {
-    setProject((current) => ({ ...current, color: hex }))
+    const normalized = normalizeHex(hex)
+    if (!normalized) return
+    setProject((current) => ({ ...current, color: normalized }))
   }, [])
 
   const setStyle = useCallback((style: FolderStyle) => {
     setProject((current) => ({ ...current, style }))
   }, [])
 
-  return { project, palette, paletteOf, setSubject, patchAdjust, resetAdjust, setColor, setStyle }
+  const resetAll = useCallback(() => {
+    setProject(defaultProject())
+    setSubjectRevision((revision) => revision + 1)
+    try {
+      localStorage.removeItem(STORAGE_KEY)
+    } catch {
+      /* Ignore storage failures — the in-memory project still resets. */
+    }
+  }, [])
+
+  useEffect(() => {
+    if (firstWrite.current) {
+      firstWrite.current = false
+      return
+    }
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(project))
+        setCanPersist(true)
+      } catch {
+        // Large photographs can exceed the storage quota; the app keeps working.
+        setCanPersist(false)
+      }
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [project])
+
+  return {
+    project,
+    palette,
+    paletteOf,
+    setSubject,
+    patchAdjust,
+    resetAdjust,
+    setColor,
+    setStyle,
+    resetAll,
+    subjectRevision,
+    canPersist,
+  }
 }
