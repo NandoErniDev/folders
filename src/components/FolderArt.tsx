@@ -158,7 +158,7 @@ export function FolderArt({
         </filter>
 
         <filter id={`${uid}-subjectShadow`} x="-45%" y="-45%" width="190%" height="190%">
-          <feDropShadow dx="0" dy="8" stdDeviation="10" floodColor="#000000" floodOpacity="0.24" />
+          <feDropShadow dx="0" dy="6" stdDeviation="8" floodColor="#000000" floodOpacity="0.18" />
         </filter>
 
         <clipPath id={`${uid}-backClip`}>
@@ -205,6 +205,7 @@ export function FolderArt({
         <g clipPath={`url(#${uid}-frontClip)`}>
           <rect x="0" y={frontTop} width="1024" height="82" fill={`url(#${uid}-inner)`} />
           <rect x="0" y="0" width="1024" height="1024" fill={`url(#${uid}-side)`} />
+          {/* Folded edge near the bottom of the flap. */}
           <rect x="0" y={frontBottom - 62} width="1024" height="62" fill={`url(#${uid}-lip)`} />
         </g>
 
