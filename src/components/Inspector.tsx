@@ -1,551 +1,416 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { FOLDER_COLORS, STYLE_META, type FolderStyle, type Palette } from '../lib/folder'
-import { normalizeHex, readableInk } from '../lib/color'
-import type { Subject } from '../lib/subject'
-import type { Adjust, LayerMode } from '../hooks/useProjectState'
+import { useId, useRef, type KeyboardEvent } from 'react'
 import {
-  CheckIcon,
-  ClipboardIcon,
-  ImageIcon,
-  SparkleIcon,
-  TrashIcon,
-  UploadIcon,
-} from './icons'
-
-function Spinner({ className }: { className?: string }) {
-  return (
-    <span
-      className={[
-        'inline-block animate-spin rounded-full border-[1.5px] border-current border-t-transparent',
-        className ?? 'size-3.5',
-      ].join(' ')}
-      aria-hidden="true"
-    />
-  )
-}
-
-function SectionHeader({ title, aside }: { title: string; aside?: React.ReactNode }) {
-  return (
-    <div className="mb-3.5 flex items-center justify-between">
-      <h2 className="text-[12px] font-semibold uppercase tracking-[0.055em] text-ink-3">{title}</h2>
-      {aside}
-    </div>
-  )
-}
+  FOLDER_COLORS,
+  FOLDER_GEOMETRY,
+  STYLE_META,
+  type FolderStyle,
+  type Palette,
+} from '../lib/folder'
+import type { Adjust, Project, ProjectController } from '../hooks/useProjectState'
+import { normalizeHex } from '../lib/color'
 
 type InspectorProps = {
-  subject: Subject | null
-  thumb: string | null
-  adjust: Adjust
-  color: string
-  style: FolderStyle
-  paletteOf: (style: FolderStyle) => Palette
-  busy: string | null
-  onOpenPicker: () => void
-  onPaste: () => void
-  onRemove: () => void
-  onDescribe: (text: string) => void
-  onAdjust: (patch: Partial<Adjust>) => void
-  onResetAdjust: () => void
-  onColor: (hex: string) => void
-  onStyle: (style: FolderStyle) => void
-  onCutout: () => void
-  onOpenSymbols: () => void
+  controller: ProjectController
+  project: Project
+  palette: Palette
 }
 
-const SUGGESTIONS = ['Globe', 'Camera', 'Mountain', 'Coffee', 'Terminal', 'Cat', 'Leaf', 'Rocket']
+const LAYERS: { id: Adjust['layer']; name: string; hint: string }[] = [
+  { id: 'behind', name: 'Inside', hint: 'Subject sits on the paper' },
+  { id: 'above', name: 'On top', hint: 'Subject floats over the folder' },
+]
 
-export function Inspector({
-  subject,
-  thumb,
-  adjust,
-  color,
-  style,
-  paletteOf,
-  busy,
-  onOpenPicker,
-  onPaste,
-  onRemove,
-  onDescribe,
-  onAdjust,
-  onResetAdjust,
-  onColor,
-  onStyle,
-  onCutout,
-  onOpenSymbols,
-}: InspectorProps) {
-  const [description, setDescription] = useState('')
-
-  function submitDescription(event: React.FormEvent) {
-    event.preventDefault()
-    if (description.trim().length === 0) return
-    onDescribe(description)
-    setDescription('')
-  }
-
-  const subjectLabel =
-    subject === null
-      ? null
-      : subject.kind === 'image'
-        ? 'Image'
-        : subject.kind === 'symbol'
-          ? 'Symbol'
-          : 'Abstract mark'
+export function Inspector({ controller, project, palette }: InspectorProps) {
+  const { subject, adjust } = project
 
   return (
-    <div className="panel divide-y divide-[var(--c-hairline)] overflow-hidden">
-      {/* Subject ------------------------------------------------------------ */}
-      <section className="px-5 py-5">
-        <SectionHeader title="Subject" aside={
-          subject ? (
-            <button type="button" className="btn btn-ghost h-7 px-2 text-[12px]" onClick={onRemove}>
-              <TrashIcon className="size-3.5" />
-              Remove
-            </button>
-          ) : null
-        } />
+    <aside
+      aria-label="Folder options"
+      className="panel flex w-full shrink-0 flex-col gap-6 overflow-y-auto p-4 lg:w-[348px] lg:p-5"
+    >
+      <Section title="Subject">
+        <SubjectPanel controller={controller} hasSubject={Boolean(subject)} />
+      </Section>
 
-        {subject ? (
-          <div className="mb-4 flex items-center gap-3 rounded-xl border border-hairline bg-raised p-2.5">
-            <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[9px] bg-fill">
-              {thumb ? (
-                <img src={thumb} alt="" className="size-full object-contain" />
-              ) : (
-                <ImageIcon className="size-5 text-ink-3" />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-medium text-ink">{subject.name}</p>
-              <p className="text-[11.5px] text-ink-3">{subjectLabel}</p>
-            </div>
-            <button
-              type="button"
-              className="btn btn-secondary h-7 px-2.5 text-[12px]"
-              onClick={onOpenPicker}
-            >
-              Replace
-            </button>
-          </div>
-        ) : (
-          <div className="mb-4 flex gap-2">
-            <button type="button" className="btn btn-secondary flex-1" onClick={onOpenPicker}>
-              <UploadIcon className="size-4" />
-              Choose image
-            </button>
-            <button type="button" className="btn btn-secondary flex-1" onClick={onPaste}>
-              <ClipboardIcon className="size-4" />
-              Paste
-            </button>
-          </div>
-        )}
+      <Section title="Adjust" muted={!subject}>
+        <AdjustPanel controller={controller} adjust={adjust} disabled={!subject} />
+      </Section>
 
-        <form onSubmit={submitDescription} className="space-y-2">
-          <label className="label block" htmlFor="subject-description">
-            Describe a subject
-          </label>
-          <div className="flex gap-2">
-            <input
-              id="subject-description"
-              className="field"
-              placeholder="e.g. mountain at sunrise"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              maxLength={80}
-              autoComplete="off"
-            />
-            <button
-              type="submit"
-              className="btn btn-secondary shrink-0"
-              disabled={description.trim().length === 0 || busy === 'cutout'}
-            >
-              <SparkleIcon className="size-4" />
-              Create
-            </button>
-          </div>
-        </form>
+      <Section title="Colour">
+        <ColorPanel controller={controller} color={project.color} palette={palette} />
+      </Section>
 
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {SUGGESTIONS.map((name) => (
-            <button
-              key={name}
-              type="button"
-              onClick={() => onDescribe(name)}
-              className="rounded-full border border-hairline px-2.5 py-[3px] text-[11.5px] text-ink-2 transition hover:border-hairline-strong hover:bg-fill hover:text-ink"
-            >
-              {name}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={onOpenSymbols}
-            className="rounded-full px-2.5 py-[3px] text-[11.5px] font-medium text-accent transition hover:bg-accent/10"
-          >
-            All symbols
-          </button>
-        </div>
-
-        {subject?.kind === 'image' ? (
-          <button
-            type="button"
-            onClick={onCutout}
-            disabled={busy !== null}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-hairline px-3 py-2 text-[12px] font-medium text-ink-2 transition hover:bg-fill hover:text-ink disabled:opacity-50"
-          >
-            {busy === 'cutout' ? <Spinner /> : <SparkleIcon className="size-3.5" />}
-            {busy === 'cutout' ? 'Removing background…' : 'Remove flat background'}
-          </button>
-        ) : null}
-      </section>
-
-      {/* Adjustments ------------------------------------------------------- */}
-      <section className={subject ? 'px-5 py-5' : 'px-5 py-5 opacity-45'}>
-        <SectionHeader
-          title="Adjustments"
-          aside={
-            <button
-              type="button"
-              className="text-[11.5px] font-medium text-accent disabled:opacity-50"
-              onClick={onResetAdjust}
-              disabled={!subject}
-            >
-              Reset
-            </button>
-          }
-        />
-
-        <div className="space-y-4">
-          <SliderRow
-            label="Size"
-            value={`${Math.round(adjust.scale * 100)}%`}
-            min={0.3}
-            max={2.2}
-            step={0.01}
-            current={adjust.scale}
-            disabled={!subject}
-            onChange={(value) => onAdjust({ scale: value })}
-            icon={<span className="text-[13px] leading-none">⤢</span>}
-          />
-          <SliderRow
-            label="Rotation"
-            value={`${Math.round(adjust.rotation)}°`}
-            min={-180}
-            max={180}
-            step={1}
-            current={adjust.rotation}
-            disabled={!subject}
-            onChange={(value) => onAdjust({ rotation: value })}
-            icon={<span className="text-[13px] leading-none">↻</span>}
-          />
-
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <span className="label">Layering</span>
-            </div>
-            <div className="seg" role="group" aria-label="Layering">
-              {(
-                [
-                  ['above', 'On top'],
-                  ['behind', 'Inside'],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  className="seg-item"
-                  data-active={adjust.layer === value}
-                  aria-pressed={adjust.layer === value}
-                  disabled={!subject}
-                  onClick={() => onAdjust({ layer: value as LayerMode })}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <label className="flex cursor-pointer items-center justify-between gap-3">
-            <span className="text-[12.5px] text-ink-2">Contact shadow</span>
-            <span
-              className={[
-                'toggle relative inline-flex h-[22px] w-[38px] items-center rounded-full transition-colors',
-                adjust.shadow ? 'bg-accent' : 'bg-[var(--c-track)]',
-                subject ? '' : 'opacity-60',
-              ].join(' ')}
-            >
-              <input
-                type="checkbox"
-                className="peer sr-only"
-                checked={adjust.shadow}
-                disabled={!subject}
-                onChange={(event) => onAdjust({ shadow: event.target.checked })}
-              />
-              <span
-                className={[
-                  'absolute size-[18px] rounded-full bg-white shadow-sm transition-transform',
-                  adjust.shadow ? 'translate-x-[18px]' : 'translate-x-[2px]',
-                ].join(' ')}
-              />
-            </span>
-          </label>
-        </div>
-      </section>
-
-      {/* Colour ------------------------------------------------------------ */}
-      <section className="px-5 py-5">
-        <SectionHeader title="Folder colour" />
-        <ColourGrid color={color} onColor={onColor} />
-      </section>
-
-      {/* Style ------------------------------------------------------------- */}
-      <section className="px-5 py-5">
-        <SectionHeader title="Style" />
-        <div className="grid grid-cols-4 gap-2">
-          {STYLE_META.map((item) => {
-            const palette = paletteOf(item.id)
-            const active = style === item.id
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onStyle(item.id)}
-                aria-pressed={active}
-                title={item.hint}
-                className={[
-                  'group flex flex-col items-center gap-1.5 rounded-xl border p-2 transition',
-                  active
-                    ? 'border-transparent bg-[var(--c-fill)] ring-[1.5px] ring-accent'
-                    : 'border-hairline hover:bg-[var(--c-fill)]',
-                ].join(' ')}
-              >
-                <MiniFolder palette={palette} />
-                <span className="text-[11px] font-medium text-ink-2 group-hover:text-ink">
-                  {item.name}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      </section>
-    </div>
+      <Section title="Style">
+        <StylePanel controller={controller} style={project.style} paletteOf={controller.paletteOf} />
+      </Section>
+    </aside>
   )
 }
 
-function SliderRow({
-  label,
-  value,
-  min,
-  max,
-  step,
-  current,
-  disabled,
-  onChange,
-  icon,
+function Section({
+  title,
+  muted = false,
+  children,
 }: {
-  label: string
-  value: string
-  min: number
-  max: number
-  step: number
-  current: number
-  disabled?: boolean
-  onChange: (value: number) => void
-  icon: React.ReactNode
+  title: string
+  muted?: boolean
+  children: React.ReactNode
 }) {
-  const percent = ((current - min) / (max - min)) * 100
   return (
-    <div>
-      <div className="mb-1 flex items-center justify-between">
-        <span className="label flex items-center gap-1.5">
-          <span className="text-ink-3" aria-hidden="true">
-            {icon}
-          </span>
-          {label}
-        </span>
-        <span className="font-mono text-[11px] tabular-nums text-ink-2">{value}</span>
+    <section className={muted ? 'opacity-60' : undefined}>
+      <h2 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--ink-3)]">
+        {title}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+function SubjectPanel({
+  controller,
+  hasSubject,
+}: {
+  controller: ProjectController
+  hasSubject: boolean
+}) {
+  const input = useRef<HTMLInputElement>(null)
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className="btn" onClick={() => input.current?.click()}>
+          Upload image
+        </button>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => controller.setSubject(null)}
+          disabled={!hasSubject}
+        >
+          Remove
+        </button>
       </div>
       <input
-        type="range"
-        className="slider"
-        min={min}
-        max={max}
-        step={step}
-        value={current}
-        disabled={disabled}
-        aria-label={label}
-        onChange={(event) => onChange(Number(event.target.value))}
-        style={{ '--pct': `${Math.max(0, Math.min(100, percent))}%` } as CSSProperties}
+        ref={input}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(event) => {
+          controller.setSubject(event.target.files?.[0] ?? null)
+          event.target.value = ''
+        }}
       />
+      <p className="text-[12px] leading-relaxed text-[var(--ink-3)]">
+        Drop an image on the folder, paste one with ⌘V, or pick a symbol in the toolbar.
+      </p>
     </div>
   )
 }
 
-function MiniFolder({ palette }: { palette: Palette }) {
+function AdjustPanel({
+  controller,
+  adjust,
+  disabled,
+}: {
+  controller: ProjectController
+  adjust: Adjust
+  disabled: boolean
+}) {
   return (
-    <svg viewBox="0 0 64 50" className="h-[30px] w-[38px]" aria-hidden="true">
-      <path
-        d="M3 13C3 9.5 5.8 7 9.5 7H25c3 0 6 3.5 9 5.5H55c2.8 0 5 2 5 4.8V39c0 2.8-2.2 5-5 5H8c-2.8 0-5-2.2-5-5Z"
-        fill={palette.backUpper}
-      />
-      <path d="M3 20c0-2.8 2.2-5 5-5h48c2.8 0 5 2.2 5 5v19c0 2.8-2.2 5-5 5H8c-2.8 0-5-2.2-5-5Z" fill={palette.frontMid} />
-      <path d="M3 20c0-2.8 2.2-5 5-5h48c2.8 0 5 2.2 5 5v2.5H3V20Z" fill="#FFFFFF" fillOpacity="0.32" />
-    </svg>
-  )
-}
-
-function ColourGrid({ color, onColor }: { color: string; onColor: (hex: string) => void }) {
-  const [hexDraft, setHexDraft] = useState(color)
-  const [invalid, setInvalid] = useState(false)
-  const nativeInput = useRef<HTMLInputElement>(null)
-  const swatches = useRef<Array<HTMLButtonElement | null>>([])
-  const selected = FOLDER_COLORS.findIndex(
-    (entry) => entry.hex.toUpperCase() === color.toUpperCase(),
-  )
-  const [focusIndex, setFocusIndex] = useState(selected >= 0 ? selected : 0)
-
-  useEffect(() => {
-    setHexDraft(color.replace('#', ''))
-    setInvalid(false)
-  }, [color])
-
-  useEffect(() => {
-    if (selected >= 0) setFocusIndex(selected)
-  }, [selected])
-
-  /** Arrow keys move focus and selection together, as a radio group should. */
-  function moveFocus(to: number) {
-    const count = FOLDER_COLORS.length
-    const index = ((to % count) + count) % count
-    setFocusIndex(index)
-    swatches.current[index]?.focus()
-    onColor(FOLDER_COLORS[index].hex)
-  }
-
-  function commitHex() {
-    const normalized = normalizeHex(hexDraft)
-    if (normalized) {
-      onColor(normalized)
-      setInvalid(false)
-    } else {
-      setInvalid(true)
-    }
-  }
-
-  const activeName = useMemo(
-    () => FOLDER_COLORS.find((entry) => entry.hex.toUpperCase() === color.toUpperCase())?.name,
-    [color],
-  )
-
-  return (
-    <div>
-      <div role="radiogroup" aria-label="Folder colour" className="grid grid-cols-6 gap-2">
-        {FOLDER_COLORS.map((entry, index) => {
-          const active = entry.hex.toUpperCase() === color.toUpperCase()
+    <fieldset disabled={disabled} className="flex flex-col gap-4 disabled:pointer-events-none">
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Subject layer">
+        {LAYERS.map((layer) => {
+          const active = adjust.layer === layer.id
           return (
             <button
-              key={entry.id}
-              ref={(node) => {
-                swatches.current[index] = node
-              }}
+              key={layer.id}
               type="button"
-              role="radio"
-              aria-checked={active}
-              aria-label={entry.name}
-              title={entry.name}
-              tabIndex={index === focusIndex ? 0 : -1}
-              onKeyDown={(event) => {
-                if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-                  event.preventDefault()
-                  moveFocus(index + 1)
-                } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-                  event.preventDefault()
-                  moveFocus(index - 1)
-                } else if (event.key === 'Home') {
-                  event.preventDefault()
-                  moveFocus(0)
-                } else if (event.key === 'End') {
-                  event.preventDefault()
-                  moveFocus(FOLDER_COLORS.length - 1)
-                }
-              }}
-              onClick={() => onColor(entry.hex)}
-              className="relative flex aspect-square w-full items-center justify-center rounded-full transition duration-150 hover:scale-[1.06] active:scale-95"
-              style={{
-                backgroundColor: entry.hex,
-                boxShadow: active
-                  ? '0 0 0 2px var(--c-surface), 0 0 0 3.5px var(--c-ink), inset 0 0 0 1px rgba(0,0,0,0.10)'
-                  : 'inset 0 0 0 1px rgba(0,0,0,0.12)',
-              }}
+              aria-pressed={active}
+              title={layer.hint}
+              onClick={() => controller.patchAdjust({ layer: layer.id })}
+              className={`rounded-xl border px-2.5 py-2 text-[12.5px] font-medium transition ${
+                active
+                  ? 'border-[var(--accent)] bg-[var(--accent-quiet)] text-[var(--ink)]'
+                  : 'border-[var(--line)] text-[var(--ink-2)] hover:border-[var(--line-strong)]'
+              }`}
             >
-              <span
-                className="pointer-events-none absolute inset-0 flex items-center justify-center"
-                style={{ color: readableInk(entry.hex) }}
-              >
-                {active ? <CheckIcon className="size-3.5" strokeWidth={2.4} /> : null}
-              </span>
+              {layer.name}
             </button>
           )
         })}
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <button
-            type="button"
-            aria-label="Pick a custom colour"
-            title="Custom colour"
-            onClick={() => nativeInput.current?.click()}
-            className="relative size-[26px] shrink-0 overflow-hidden rounded-full"
-            style={{
-              backgroundColor: color,
-              boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.14)',
-            }}
-          >
-            <input
-              ref={nativeInput}
-              type="color"
-              value={color}
-              onChange={(event) => onColor(event.target.value.toUpperCase())}
-              className="absolute inset-0 size-full cursor-pointer opacity-0"
-              tabIndex={-1}
-              aria-hidden="true"
-            />
-          </button>
-          <div
-            className={[
-              'flex items-center rounded-lg border bg-raised px-2 py-1 transition-colors',
-              invalid ? 'border-red-500/60' : 'border-hairline',
-            ].join(' ')}
-          >
-            <span className="pr-1 text-[12px] text-ink-3">#</span>
-            <input
-              value={hexDraft}
-              onChange={(event) => {
-                setHexDraft(event.target.value.replace(/[^0-9a-fA-F]/g, '').toUpperCase())
-                setInvalid(false)
-              }}
-              onBlur={commitHex}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  commitHex()
-                }
-              }}
-              maxLength={6}
-              spellCheck={false}
-              aria-label="Hex colour"
-              aria-invalid={invalid}
-              aria-describedby={invalid ? 'hex-error' : undefined}
-              className="w-[62px] bg-transparent font-mono text-[12px] uppercase tracking-wide text-ink outline-none"
-            />
-          </div>
-        </div>
-        <span className="truncate text-[11px] text-ink-3">{activeName ?? 'Custom'}</span>
+      <Slider
+        label="Size"
+        value={adjust.scale}
+        min={0.4}
+        max={1.6}
+        step={0.01}
+        onChange={(scale) => controller.patchAdjust({ scale })}
+      />
+      <Slider
+        label="Rotation"
+        value={adjust.rotation}
+        min={-180}
+        max={180}
+        step={1}
+        suffix="°"
+        onChange={(rotation) => controller.patchAdjust({ rotation })}
+      />
+
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[12.5px] font-medium text-[var(--ink-2)]">Position</span>
+        <button
+          type="button"
+          className="btn h-7 px-2 text-[12px]"
+          onClick={() => controller.patchAdjust({ x: 0, y: 0 })}
+        >
+          Center
+        </button>
       </div>
-      {invalid ? (
-        <p id="hex-error" role="alert" className="mt-1.5 pl-[34px] text-[11px] text-[#e5484d]">
-          Use 6 hex digits, 0–9 or A–F.
-        </p>
-      ) : null}
+
+      <NudgePad adjust={adjust} onNudge={(x, y) => controller.patchAdjust({ x, y })} />
+
+      <label className="flex cursor-pointer items-center justify-between gap-3 text-[12.5px] font-medium text-[var(--ink-2)]">
+        <span>Soft shadow</span>
+        <input
+          type="checkbox"
+          checked={adjust.shadow}
+          onChange={(event) => controller.patchAdjust({ shadow: event.target.checked })}
+          className="peer sr-only"
+        />
+        <span
+          aria-hidden="true"
+          className="relative h-5 w-9 rounded-full bg-[var(--line-strong)] transition peer-checked:bg-[var(--accent)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)] after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition-all peer-checked:after:left-[18px]"
+        />
+      </label>
+
+      <button type="button" className="btn" onClick={() => controller.resetAdjust()}>
+        Reset adjustments
+      </button>
+    </fieldset>
+  )
+}
+
+function Slider({
+  label,
+  value,
+  min,
+  max,
+  step,
+  suffix,
+  onChange,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  step: number
+  suffix?: string
+  onChange: (value: number) => void
+}) {
+  const id = useId()
+  return (
+    <div>
+      <div className="mb-1.5 flex items-baseline justify-between">
+        <label htmlFor={id} className="text-[12.5px] font-medium text-[var(--ink-2)]">
+          {label}
+        </label>
+        <span className="tabular-nums text-[12px] text-[var(--ink-3)]">
+          {Math.round(value * (suffix ? 1 : 100))}
+          {suffix ?? '%'}
+        </span>
+      </div>
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className="range"
+      />
     </div>
+  )
+}
+
+function NudgePad({ adjust, onNudge }: { adjust: Adjust; onNudge: (x: number, y: number) => void }) {
+  const step = 8
+  const moves: { key: string; dx: number; dy: number; label: string; className: string }[] = [
+    { key: 'up', dx: 0, dy: -1, label: 'Move up', className: 'col-start-2 row-start-1' },
+    { key: 'left', dx: -1, dy: 0, label: 'Move left', className: 'col-start-1 row-start-2' },
+    { key: 'reset', dx: 0, dy: 0, label: 'Centre subject', className: 'col-start-2 row-start-2' },
+    { key: 'right', dx: 1, dy: 0, label: 'Move right', className: 'col-start-3 row-start-2' },
+    { key: 'down', dx: 0, dy: 1, label: 'Move down', className: 'col-start-2 row-start-3' },
+  ]
+  return (
+    <div className="grid w-full grid-cols-3 gap-1.5" aria-label="Nudge subject">
+      {moves.map((move) => (
+        <button
+          key={move.key}
+          type="button"
+          aria-label={move.label}
+          className={`${move.className} flex h-8 items-center justify-center rounded-lg border border-[var(--line)] text-[var(--ink-2)] transition hover:border-[var(--line-strong)] hover:text-[var(--ink)]`}
+          onClick={() => onNudge(adjust.x + move.dx * step, adjust.y + move.dy * step)}
+        >
+          {move.key === 'reset' ? (
+            <span className="h-1.5 w-1.5 rounded-full bg-current" />
+          ) : (
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
+              <path
+                d={
+                  move.key === 'up'
+                    ? 'M8 4l4 5H4z'
+                    : move.key === 'down'
+                      ? 'M8 12L4 7h8z'
+                      : move.key === 'left'
+                        ? 'M4 8l5-4v8z'
+                        : 'M12 8l-5 4V4z'
+                }
+                fill="currentColor"
+              />
+            </svg>
+          )}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function ColorPanel({
+  controller,
+  color,
+  palette,
+}: {
+  controller: ProjectController
+  color: string
+  palette: Palette
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  const activeIndex = Math.max(
+    0,
+    FOLDER_COLORS.findIndex((entry) => entry.hex.toLowerCase() === color.toLowerCase()),
+  )
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(event.key)) return
+    event.preventDefault()
+    const delta = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1
+    const next = (activeIndex + delta + FOLDER_COLORS.length) % FOLDER_COLORS.length
+    controller.setColor(FOLDER_COLORS[next].hex)
+    const group = event.currentTarget
+    requestAnimationFrame(() => {
+      group.querySelector<HTMLButtonElement>(`[data-index="${next}"]`)?.focus()
+    })
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div
+        role="radiogroup"
+        aria-label="Folder colour"
+        onKeyDown={onKeyDown}
+        className="grid grid-cols-6 gap-2"
+      >
+        {FOLDER_COLORS.map((entry, index) => {
+          const active = entry.hex.toLowerCase() === color.toLowerCase()
+          return (
+            <button
+              key={entry.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              aria-label={entry.name}
+              title={entry.name}
+              tabIndex={active ? 0 : -1}
+              data-index={index}
+              onClick={() => controller.setColor(entry.hex)}
+              className={`relative aspect-square rounded-full transition ${
+                active
+                  ? 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--panel)]'
+                  : 'ring-1 ring-black/10 hover:ring-black/25'
+              }`}
+              style={{ background: entry.hex }}
+            />
+          )
+        })}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
+          className="flex h-8 flex-1 items-center gap-2 rounded-lg border border-[var(--line)] px-2.5 text-left text-[12px] text-[var(--ink-2)] transition hover:border-[var(--line-strong)]"
+        >
+          <span
+            className="h-3.5 w-3.5 rounded-full ring-1 ring-black/10"
+            style={{ background: palette.frontMid }}
+            aria-hidden="true"
+          />
+          Custom colour
+        </button>
+        <output className="tabular-nums text-[11.5px] uppercase text-[var(--ink-3)]">
+          {color.toUpperCase()}
+        </output>
+        <input
+          ref={input}
+          type="color"
+          value={color}
+          aria-label="Custom colour"
+          className="sr-only"
+          onChange={(event) => {
+            const hex = normalizeHex(event.target.value)
+            if (hex) controller.setColor(hex)
+          }}
+        />
+      </div>
+    </div>
+  )
+}
+
+function StylePanel({
+  controller,
+  style,
+  paletteOf,
+}: {
+  controller: ProjectController
+  style: FolderStyle
+  paletteOf: (style: FolderStyle) => Palette
+}) {
+  return (
+    <div className="grid grid-cols-4 gap-2">
+      {STYLE_META.map((entry) => {
+        const active = entry.id === style
+        return (
+          <button
+            key={entry.id}
+            type="button"
+            aria-pressed={active}
+            title={entry.hint}
+            onClick={() => controller.setStyle(entry.id)}
+            className={`flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2 transition ${
+              active
+                ? 'border-[var(--accent)] bg-[var(--accent-quiet)]'
+                : 'border-[var(--line)] hover:border-[var(--line-strong)]'
+            }`}
+          >
+            <MiniFolder palette={paletteOf(entry.id)} />
+            <span className="text-[11.5px] font-medium text-[var(--ink-2)]">{entry.name}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** The style swatches use the same silhouette the editor draws. */
+function MiniFolder({ palette }: { palette: Palette }) {
+  return (
+    <svg viewBox="42 116 940 806" className="h-[30px] w-[38px]" aria-hidden="true">
+      <path d={FOLDER_GEOMETRY.back} fill={palette.backBottom} />
+      <path d={FOLDER_GEOMETRY.front} fill={palette.frontMid} />
+    </svg>
   )
 }
