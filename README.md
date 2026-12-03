@@ -45,7 +45,7 @@ src/
     folder.ts             colours, styles, material palette, geometry
     color.ts              hex/HSL helpers, contrast, readable ink
     subject.ts            description → symbol or abstract mark
-    symbols.ts            30 vector symbols + matching
+    symbols.ts            31 vector symbols + matching
     procedural.ts         5 abstract-mark families
     image.ts              import/normalise, clipboard, flat-background removal
     export.ts             PNG, ICNS, clipboard, drag payload
@@ -75,7 +75,7 @@ The custom domain `folders.naerdev.ch` is a proxied CNAME to the Pages project.
 
 ## Limits worth knowing
 
-- Subject generation is local: 30 hand-drawn vector symbols plus five procedural
+- Subject generation is local: 31 hand-drawn vector symbols plus five procedural
   abstract-mark families. There is no cloud image-generation model behind the
   description field, so results are geometric and always available offline.
 - Dragging into Finder depends on the browser handing a real file to macOS. The app
