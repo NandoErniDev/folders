@@ -174,13 +174,19 @@ export function buildPalette(hex: string, style: FolderStyle): Palette {
   const source = style === 'mono' ? desaturate(hex, 0.92) : hex
   const sourceHsl = hexToHsl(source)
   const frontMid = faceColor(source, tuning)
+  const bandLightness = clamp(sourceHsl.l + tuning.backDrop, 0.04, 0.9)
   // The back is not one flat tint either: Apple holds a soft, slightly
   // desaturated tone down the whole tab and only lets the colour deepen over
-  // the last stretch, where the paper face meets it.
+  // the last stretch, where the paper face meets it. The tab also keeps a few
+  // points of light above the band, so near-black folders do not lose the fold.
   const backTop = hslToHex({
     h: sourceHsl.h + tuning.hueBack,
     s: clamp(sourceHsl.s * tuning.backSat * 0.75, 0, 0.9),
-    l: clamp(sourceHsl.l + 0.002 + tuning.backDrop * tuning.backTopDrop, 0.05, 0.9),
+    l: clamp(
+      sourceHsl.l + 0.002 + tuning.backDrop * tuning.backTopDrop,
+      Math.min(0.9, bandLightness + 0.035),
+      0.9,
+    ),
   })
   const backUpper = hslToHex({
     h: sourceHsl.h + tuning.hueBack,
@@ -190,7 +196,7 @@ export function buildPalette(hex: string, style: FolderStyle): Palette {
   const backBottom = hslToHex({
     h: sourceHsl.h + tuning.hueBack,
     s: clamp(sourceHsl.s * tuning.backSat, 0, 0.95),
-    l: clamp(sourceHsl.l + tuning.backDrop, 0.04, 0.9),
+    l: bandLightness,
   })
 
   return {

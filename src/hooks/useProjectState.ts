@@ -138,7 +138,15 @@ export function useProjectState(): ProjectController {
     setProject((current) => ({
       ...current,
       subject,
-      adjust: keepAdjust ? current.adjust : { ...DEFAULT_ADJUST },
+      // A new subject starts centred, but the presentation choices — inside or
+      // on top, with or without a contact shadow — stay as the user set them.
+      adjust: keepAdjust
+        ? current.adjust
+        : {
+            ...DEFAULT_ADJUST,
+            layer: current.adjust.layer,
+            shadow: current.adjust.shadow,
+          },
     }))
     setSubjectRevision((revision) => revision + 1)
   }, [])
