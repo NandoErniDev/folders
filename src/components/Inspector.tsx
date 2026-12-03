@@ -207,6 +207,7 @@ export function Inspector({
               className="text-[11.5px] font-medium text-accent disabled:opacity-50"
               onClick={onResetAdjust}
               disabled={!subject}
+              title="Reset size, position and rotation"
             >
               Reset
             </button>
