@@ -33,6 +33,8 @@ type Tuning = {
   faceSat: number
   /** Lightness delta for the back panel (the saturated side of the folder). */
   backDrop: number
+  /** How much of that depth the tab's top tone inherits (0 keeps it lit). */
+  backTopDrop: number
   /** Saturation multiplier for the back panel. */
   backSat: number
   /** Maximum sRGB chroma of the paper face. */
@@ -57,6 +59,7 @@ const TUNING: Record<FolderStyle, Tuning> = {
     faceLift: 1,
     faceSat: 1.14,
     backDrop: -0.115,
+    backTopDrop: 0,
     backSat: 1.02,
     chromaCap: 0.5,
     hueFace: -5.6,
@@ -69,6 +72,7 @@ const TUNING: Record<FolderStyle, Tuning> = {
     faceLift: 1.22,
     faceSat: 0.98,
     backDrop: -0.055,
+    backTopDrop: 0,
     backSat: 0.88,
     chromaCap: 0.42,
     hueFace: -3,
@@ -81,6 +85,9 @@ const TUNING: Record<FolderStyle, Tuning> = {
     faceLift: 0,
     faceSat: 0.95,
     backDrop: -0.26,
+    // Dark keeps its paper face at the source colour, so the tab has to fall
+    // away with it or the folder reads inside out.
+    backTopDrop: 0.55,
     backSat: 0.98,
     chromaCap: 0.52,
     hueFace: -2,
@@ -93,6 +100,7 @@ const TUNING: Record<FolderStyle, Tuning> = {
     faceLift: 1,
     faceSat: 1,
     backDrop: -0.12,
+    backTopDrop: 0,
     backSat: 1,
     chromaCap: 0.1,
     hueFace: 0,
@@ -172,7 +180,7 @@ export function buildPalette(hex: string, style: FolderStyle): Palette {
   const backTop = hslToHex({
     h: sourceHsl.h + tuning.hueBack,
     s: clamp(sourceHsl.s * tuning.backSat * 0.75, 0, 0.9),
-    l: clamp(sourceHsl.l + 0.002, 0.05, 0.9),
+    l: clamp(sourceHsl.l + 0.002 + tuning.backDrop * tuning.backTopDrop, 0.05, 0.9),
   })
   const backUpper = hslToHex({
     h: sourceHsl.h + tuning.hueBack,
