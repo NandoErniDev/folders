@@ -6,6 +6,18 @@ export type Subject =
   | { kind: 'symbol'; symbolId: string; aspect: number; name: string }
   | { kind: 'abstract'; seed: string; aspect: number; name: string }
 
+/**
+ * One range for every aspect that reaches the stage: the importer clamps by it
+ * and so does the stored-project sanitiser, so a re-opened project keeps the
+ * exact shape it had when it was saved.
+ */
+export const SUBJECT_ASPECT_LIMITS = { min: 0.02, max: 50 } as const
+
+export function clampAspect(aspect: number): number {
+  if (!Number.isFinite(aspect) || aspect <= 0) return 1
+  return Math.min(SUBJECT_ASPECT_LIMITS.max, Math.max(SUBJECT_ASPECT_LIMITS.min, aspect))
+}
+
 export function generatedBody(subject: Subject): string | null {
   if (subject.kind === 'symbol') {
     const symbol = getSymbol(subject.symbolId)

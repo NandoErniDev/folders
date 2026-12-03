@@ -137,12 +137,17 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
   })
 }
 
-/** Puts the rendered PNG on the clipboard so it can be pasted into Get Info. */
-export async function copyPngToClipboard(blob: Blob): Promise<void> {
+/**
+ * Puts the rendered PNG on the clipboard so it can be pasted into Get Info.
+ * Takes a promise of the PNG on purpose: callers must invoke this inside the
+ * click gesture and hand the raster work over as a promise, because WebKit
+ * rejects a clipboard write that happens after an await.
+ */
+export async function copyPngToClipboard(png: Blob | Promise<Blob>): Promise<void> {
   if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
     throw new Error('This browser cannot copy images. Download the PNG instead.')
   }
-  await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
 }
 
 /** Builds the drag payload Finder needs to accept an icon. */
