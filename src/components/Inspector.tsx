@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { FOLDER_COLORS, FOLDER_GEOMETRY, STYLE_META, type FolderStyle, type Palette } from '../lib/folder'
 import { normalizeHex, readableInk } from '../lib/color'
 import type { Subject } from '../lib/subject'
-import type { Adjust, LayerMode } from '../hooks/useProjectState'
+import { ADJUST_LIMITS, type Adjust, type LayerMode } from '../hooks/useProjectState'
 import {
   CheckIcon,
   ClipboardIcon,
@@ -217,8 +217,8 @@ export function Inspector({
           <SliderRow
             label="Size"
             value={`${Math.round(adjust.scale * 100)}%`}
-            min={0.3}
-            max={2.2}
+            min={ADJUST_LIMITS.scale.min}
+            max={ADJUST_LIMITS.scale.max}
             step={0.01}
             current={adjust.scale}
             disabled={!subject}
@@ -546,4 +546,3 @@ function ColourGrid({ color, onColor }: { color: string; onColor: (hex: string) 
     </div>
   )
 }
-
