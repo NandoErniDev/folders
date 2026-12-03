@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject } from 'react'
 import { FolderArt } from './FolderArt'
 import { isImageFile } from '../lib/image'
-import type { Adjust } from '../hooks/useProjectState'
+import { ADJUST_LIMITS, type Adjust } from '../hooks/useProjectState'
 import type { Palette } from '../lib/folder'
 import type { Subject } from '../lib/subject'
 import { CopyIcon, DownloadIcon, DragIcon, ResetIcon } from './icons'
@@ -74,8 +74,8 @@ export function Stage({
     const dx = (event.clientX - state.startX) * state.scale
     const dy = (event.clientY - state.startY) * state.scale
     onAdjust({
-      x: clamp(state.originX + dx, -460, 460),
-      y: clamp(state.originY + dy, -520, 460),
+      x: clamp(state.originX + dx, ADJUST_LIMITS.x.min, ADJUST_LIMITS.x.max),
+      y: clamp(state.originY + dy, ADJUST_LIMITS.y.min, ADJUST_LIMITS.y.max),
     })
   }
 
@@ -99,8 +99,8 @@ export function Stage({
     if (!move) return
     event.preventDefault()
     onAdjust({
-      x: clamp(adjust.x + move[0], -460, 460),
-      y: clamp(adjust.y + move[1], -520, 460),
+      x: clamp(adjust.x + move[0], ADJUST_LIMITS.x.min, ADJUST_LIMITS.x.max),
+      y: clamp(adjust.y + move[1], ADJUST_LIMITS.y.min, ADJUST_LIMITS.y.max),
     })
   }
 
@@ -168,7 +168,7 @@ export function Stage({
           uid="icon"
           title={title}
           className={[
-            'block h-auto w-full select-none drop-shadow-[0_1px_0_rgba(255,255,255,0.35)]',
+            'block h-auto w-full select-none',
             moving ? '' : 'animate-icon-in',
           ].join(' ')}
         />
@@ -281,8 +281,11 @@ export function StageFooter({
           title="Drag onto the small icon in Finder's Get Info window"
           draggable={ready}
           onDragStart={onDragStart}
-          onClick={onPng}
+          onClick={() => {
+            if (ready) onPng()
+          }}
           onKeyDown={(event) => {
+            if (!ready) return
             if (event.key === 'Enter' || event.key === ' ') {
               event.preventDefault()
               onPng()

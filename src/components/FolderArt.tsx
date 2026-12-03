@@ -41,6 +41,19 @@ export function FolderArt({
   const centerY = stage.y + adjust.y
   const transform = `translate(${centerX} ${centerY}) rotate(${adjust.rotation})`
   const showSubject = Boolean(subject && href && box)
+  const subjectArt = showSubject && box ? (
+    <g filter={adjust.shadow ? `url(#${uid}-subjectShadow)` : undefined}>
+      <image
+        href={href ?? undefined}
+        x={-box.width / 2}
+        y={-box.height / 2}
+        width={box.width}
+        height={box.height}
+        transform={transform}
+        preserveAspectRatio="xMidYMid meet"
+      />
+    </g>
+  ) : null
 
   return (
     <svg
@@ -121,6 +134,18 @@ export function FolderArt({
         </linearGradient>
 
         <linearGradient
+          id={`${uid}-fold`}
+          gradientUnits="userSpaceOnUse"
+          x1="0"
+          y1={frontTop + 20}
+          x2="0"
+          y2={frontTop + 90}
+        >
+          <stop offset="0" stopColor={palette.backBottom} stopOpacity={palette.inner * 0.65} />
+          <stop offset="1" stopColor={palette.backBottom} stopOpacity="0" />
+        </linearGradient>
+
+        <linearGradient
           id={`${uid}-side`}
           gradientUnits="userSpaceOnUse"
           x1={left}
@@ -147,7 +172,11 @@ export function FolderArt({
         </linearGradient>
 
         <filter id={`${uid}-iconShadow`} x="-14%" y="-12%" width="128%" height="132%">
-          <feDropShadow dx="0" dy="11" stdDeviation="11" floodColor="#000000" floodOpacity="0.18" />
+          <feDropShadow dx="0" dy="11" stdDeviation="11" floodColor="#000000" floodOpacity="0.48" />
+        </filter>
+
+        <filter id={`${uid}-crease`} x="-2%" y="-500%" width="104%" height="1100%">
+          <feGaussianBlur stdDeviation="2.2" />
         </filter>
 
         <filter id={`${uid}-subjectShadow`} x="-45%" y="-45%" width="190%" height="190%">
@@ -165,45 +194,24 @@ export function FolderArt({
         <path d={front} fill={`url(#${uid}-front)`} />
 
         <g clipPath={`url(#${uid}-frontClip)`}>
+          {adjust.layer === 'behind' ? subjectArt : null}
           <rect x="0" y={frontTop} width="1024" height="22" fill={`url(#${uid}-topGlow)`} />
           <path d={front} fill="none" stroke={`url(#${uid}-topRim)`} strokeWidth="8" />
           <rect x="0" y={frontTop + 3} width="1024" height="26" fill={`url(#${uid}-inner)`} />
+          <rect x="0" y={frontTop + 20} width="1024" height="70" fill={`url(#${uid}-fold)`} />
           <rect x="0" y="0" width="1024" height="1024" fill={`url(#${uid}-side)`} />
           <rect x="0" y={frontBottom - 44} width="1024" height="44" fill={`url(#${uid}-lip)`} />
-          {/* Two soft steps where the folded paper stacks above the bottom edge. */}
-          <rect x={left} y={frontBottom - 96} width={right - left} height="2" fill="#FFFFFF" opacity="0.04" />
-          <rect x={left} y={frontBottom - 90} width={right - left} height="9" fill={palette.backBottom} opacity="0.022" />
-          <rect x={left} y={frontBottom - 61} width={right - left} height="1.5" fill="#FFFFFF" opacity="0.032" />
-
-          {adjust.layer === 'behind' && showSubject && box ? (
-            <g filter={adjust.shadow ? `url(#${uid}-subjectShadow)` : undefined}>
-              <image
-                href={href ?? undefined}
-                x={-box.width / 2}
-                y={-box.height / 2}
-                width={box.width}
-                height={box.height}
-                transform={transform}
-                preserveAspectRatio="xMidYMid meet"
-              />
-            </g>
-          ) : null}
+          {/* Soft creases where the folded paper stacks above the bottom edge. */}
+          <g filter={`url(#${uid}-crease)`}>
+            <rect x={left} y={frontBottom - 110} width={right - left} height="10" fill={palette.backBottom} opacity="0.05" />
+            <rect x={left} y={frontBottom - 100} width={right - left} height="6" fill="#FFFFFF" opacity="0.12" />
+            <rect x={left} y={frontBottom - 84} width={right - left} height="14" fill={palette.backBottom} opacity="0.06" />
+            <rect x={left} y={frontBottom - 56} width={right - left} height="5" fill="#FFFFFF" opacity="0.12" />
+          </g>
         </g>
       </g>
 
-      {adjust.layer === 'above' && showSubject && box ? (
-        <g filter={adjust.shadow ? `url(#${uid}-subjectShadow)` : undefined}>
-          <image
-            href={href ?? undefined}
-            x={-box.width / 2}
-            y={-box.height / 2}
-            width={box.width}
-            height={box.height}
-            transform={transform}
-            preserveAspectRatio="xMidYMid meet"
-          />
-        </g>
-      ) : null}
+      {adjust.layer === 'above' ? subjectArt : null}
     </svg>
   )
 }
