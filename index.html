@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Folder Studio — Custom macOS folder icons</title>
+    <meta
+      name="description"
+      content="Turn an image, symbol or idea into a macOS Finder folder icon. Recolour a real Finder folder, fine-tune the subject, then export a 1024 px PNG or a genuine .icns file — entirely in your browser."
+    />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0d" />
+    <meta property="og:title" content="Folder Studio — Custom macOS folder icons" />
+    <meta
+      property="og:description"
+      content="Design a Finder folder icon in seconds. Upload, drop, paste or describe a subject, pick a colour and export a retina-ready PNG or .icns."
+    />
+    <meta property="og:type" content="website" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M4 20a6 6 0 0 1 6-6h13l5 6h26a6 6 0 0 1 6 6v22a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V20Z' fill='%232A8BCA'/%3E%3Cpath d='M4 30a6 6 0 0 1 6-6h44a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V30Z' fill='%2378CAF8'/%3E%3C/svg%3E"
+    />
+    <script>
+      ;(() => {
+        try {
+          const stored = localStorage.getItem('folder-studio.theme')
+          const theme =
+            stored === 'dark' || stored === 'light'
+              ? stored
+              : window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+          document.documentElement.dataset.theme = theme
+        } catch {
+          /* localStorage unavailable — keep the light default */
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
