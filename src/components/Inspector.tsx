@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { FOLDER_COLORS, STYLE_META, type FolderStyle, type Palette } from '../lib/folder'
 import { normalizeHex, readableInk } from '../lib/color'
-import { SYMBOLS } from '../lib/symbols'
 import type { Subject } from '../lib/subject'
 import type { Adjust, LayerMode } from '../hooks/useProjectState'
 import {
@@ -12,7 +11,6 @@ import {
   TrashIcon,
   UploadIcon,
 } from './icons'
-import { SymbolGlyph } from './SymbolGlyph'
 
 function Spinner({ className }: { className?: string }) {
   return (
@@ -98,17 +96,14 @@ export function Inspector({
     <div className="panel divide-y divide-[var(--c-hairline)] overflow-hidden">
       {/* Subject ------------------------------------------------------------ */}
       <section className="px-5 py-5">
-        <SectionHeader
-          title="Subject"
-          aside={
-            subject ? (
-              <button type="button" className="btn btn-ghost h-7 px-2 text-[12px]" onClick={onRemove}>
-                <TrashIcon className="size-3.5" />
-                Remove
-              </button>
-            ) : null
-          }
-        />
+        <SectionHeader title="Subject" aside={
+          subject ? (
+            <button type="button" className="btn btn-ghost h-7 px-2 text-[12px]" onClick={onRemove}>
+              <TrashIcon className="size-3.5" />
+              Remove
+            </button>
+          ) : null
+        } />
 
         {subject ? (
           <div className="mb-4 flex items-center gap-3 rounded-xl border border-hairline bg-raised p-2.5">
@@ -502,74 +497,18 @@ function ColourGrid({ color, onColor }: { color: string; onColor: (hex: string) 
               spellCheck={false}
               aria-label="Hex colour"
               aria-invalid={invalid}
+              aria-describedby={invalid ? 'hex-error' : undefined}
               className="w-[62px] bg-transparent font-mono text-[12px] uppercase tracking-wide text-ink outline-none"
             />
           </div>
         </div>
         <span className="truncate text-[11px] text-ink-3">{activeName ?? 'Custom'}</span>
       </div>
-    </div>
-  )
-}
-
-export function SymbolPicker({
-  onPick,
-  onClose,
-}: {
-  onPick: (symbolId: string) => void
-  onClose: () => void
-}) {
-  const [query, setQuery] = useState('')
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase()
-    if (!needle) return SYMBOLS
-    return SYMBOLS.filter(
-      (symbol) =>
-        symbol.name.toLowerCase().includes(needle) ||
-        symbol.keywords.some((keyword) => keyword.includes(needle)),
-    )
-  }, [query])
-
-  return (
-    <div>
-      <input
-        className="field mb-3"
-        placeholder="Search symbols"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        autoFocus
-        aria-label="Search symbols"
-      />
-      {filtered.length === 0 ? (
-        <p className="py-6 text-center text-[12.5px] text-ink-3">
-          No symbol matches “{query}”. Type it in the subject field and press Create — you will get a
-          generated abstract mark.
+      {invalid ? (
+        <p id="hex-error" role="alert" className="mt-1.5 pl-[34px] text-[11px] text-[#e5484d]">
+          Use 6 hex digits, 0–9 or A–F.
         </p>
-      ) : (
-        <div className="grid max-h-[46vh] grid-cols-4 gap-2 overflow-y-auto pb-1 sm:grid-cols-5">
-          {filtered.map((symbol) => (
-            <button
-              key={symbol.id}
-              type="button"
-              onClick={() => {
-                onPick(symbol.id)
-                onClose()
-              }}
-              className="group flex flex-col items-center gap-1.5 rounded-xl border border-hairline p-2.5 transition hover:border-hairline-strong hover:bg-fill"
-            >
-              <SymbolGlyph
-                body={symbol.body}
-                className="size-9 text-ink-2 transition group-hover:text-ink"
-              />
-              <span className="text-[10.5px] text-ink-3 group-hover:text-ink-2">{symbol.name}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      <p className="mt-3 text-[11.5px] leading-relaxed text-ink-3">
-        Symbols are drawn as vectors, so they stay sharp at 1024 px and carry clean, transparent
-        edges. They take their tint from the folder colour.
-      </p>
+      ) : null}
     </div>
   )
 }
