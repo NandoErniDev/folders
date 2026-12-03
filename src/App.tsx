@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { TopBar } from './components/TopBar'
 import { Stage, StageFooter } from './components/Stage'
 import { Inspector } from './components/Inspector'
-import { AboutDialog, ApplyDialog, SymbolsDialog } from './components/Dialogs'
+import { AboutDialog, ApplyDialog, NewProjectDialog, SymbolsDialog } from './components/Dialogs'
 import { Toasts } from './components/Toasts'
 import { useTheme } from './hooks/useTheme'
 import { useToasts } from './hooks/useToasts'
@@ -26,23 +26,15 @@ import {
   renderPng,
 } from './lib/export'
 
-type DialogKind = 'apply' | 'about' | 'symbols' | null
+type DialogKind = 'apply' | 'about' | 'symbols' | 'new' | null
 type Busy = 'png' | 'icns' | 'copy' | 'import' | 'cutout' | null
 
 export default function App() {
   const { theme, toggleTheme } = useTheme()
   const { toasts, push, dismiss } = useToasts()
   const project = useProjectState()
-  const {
-    project: current,
-    palette,
-    setSubject,
-    patchAdjust,
-    resetAdjust,
-    setColor,
-    setStyle,
-    resetAll,
-  } = project
+  const { project: current, palette, setSubject, patchAdjust, resetAdjust, setColor, setStyle, resetAll } =
+    project
 
   const svgRef = useRef<SVGSVGElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -179,16 +171,26 @@ export default function App() {
   }, [acceptFiles])
 
   useEffect(() => {
-    function preventNavigation(event: DragEvent) {
+    function onDragOver(event: DragEvent) {
       if (event.dataTransfer?.types.includes('Files')) event.preventDefault()
     }
-    window.addEventListener('dragover', preventNavigation)
-    window.addEventListener('drop', preventNavigation)
-    return () => {
-      window.removeEventListener('dragover', preventNavigation)
-      window.removeEventListener('drop', preventNavigation)
+    function onDrop(event: DragEvent) {
+      if (!event.dataTransfer?.types.includes('Files')) return
+      // The stage handles drops that land on the folder; anywhere else the
+      // window takes them, so "drop an image anywhere" stays true.
+      if (event.defaultPrevented) return
+      event.preventDefault()
+      const files = Array.from(event.dataTransfer.files).filter(isImageFile)
+      if (files.length > 0) void acceptFiles(files)
+      else push('That drop was not an image. Try PNG, JPEG, WebP or SVG.', 'error')
     }
-  }, [])
+    window.addEventListener('dragover', onDragOver)
+    window.addEventListener('drop', onDrop)
+    return () => {
+      window.removeEventListener('dragover', onDragOver)
+      window.removeEventListener('drop', onDrop)
+    }
+  }, [acceptFiles, push])
 
   const handleDescribe = useCallback(
     (text: string) => {
@@ -302,6 +304,11 @@ export default function App() {
     push('Started a new project.', 'success')
   }, [push, resetAll])
 
+  const requestNew = useCallback(() => {
+    if (current.subject) setDialog('new')
+    else handleNew()
+  }, [current.subject, handleNew])
+
   const closeDialog = useCallback(() => setDialog(null), [])
   const colorLabel =
     FOLDER_COLORS.find((entry) => entry.hex.toUpperCase() === current.color.toUpperCase())?.name ??
@@ -316,7 +323,7 @@ export default function App() {
         palette={palette}
         theme={theme}
         onToggleTheme={toggleTheme}
-        onNew={handleNew}
+        onNew={requestNew}
         onAbout={() => setDialog('about')}
       />
 
@@ -415,6 +422,15 @@ export default function App() {
       {dialog === 'about' ? <AboutDialog onClose={closeDialog} /> : null}
       {dialog === 'symbols' ? (
         <SymbolsDialog onClose={closeDialog} onPick={handlePickSymbol} />
+      ) : null}
+      {dialog === 'new' ? (
+        <NewProjectDialog
+          onClose={closeDialog}
+          onConfirm={() => {
+            handleNew()
+            setDialog(null)
+          }}
+        />
       ) : null}
 
       <Toasts toasts={toasts} onDismiss={dismiss} />
