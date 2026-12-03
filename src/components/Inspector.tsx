@@ -267,7 +267,7 @@ export function Inspector({
             <span className="text-[12.5px] text-ink-2">Contact shadow</span>
             <span
               className={[
-                'relative inline-flex h-[22px] w-[38px] items-center rounded-full transition-colors',
+                'toggle relative inline-flex h-[22px] w-[38px] items-center rounded-full transition-colors',
                 adjust.shadow ? 'bg-accent' : 'bg-[var(--c-track)]',
                 subject ? '' : 'opacity-60',
               ].join(' ')}
@@ -396,11 +396,29 @@ function ColourGrid({ color, onColor }: { color: string; onColor: (hex: string) 
   const [hexDraft, setHexDraft] = useState(color)
   const [invalid, setInvalid] = useState(false)
   const nativeInput = useRef<HTMLInputElement>(null)
+  const swatches = useRef<Array<HTMLButtonElement | null>>([])
+  const selected = FOLDER_COLORS.findIndex(
+    (entry) => entry.hex.toUpperCase() === color.toUpperCase(),
+  )
+  const [focusIndex, setFocusIndex] = useState(selected >= 0 ? selected : 0)
 
   useEffect(() => {
     setHexDraft(color.replace('#', ''))
     setInvalid(false)
   }, [color])
+
+  useEffect(() => {
+    if (selected >= 0) setFocusIndex(selected)
+  }, [selected])
+
+  /** Arrow keys move focus and selection together, as a radio group should. */
+  function moveFocus(to: number) {
+    const count = FOLDER_COLORS.length
+    const index = ((to % count) + count) % count
+    setFocusIndex(index)
+    swatches.current[index]?.focus()
+    onColor(FOLDER_COLORS[index].hex)
+  }
 
   function commitHex() {
     const normalized = normalizeHex(hexDraft)
@@ -420,16 +438,35 @@ function ColourGrid({ color, onColor }: { color: string; onColor: (hex: string) 
   return (
     <div>
       <div role="radiogroup" aria-label="Folder colour" className="grid grid-cols-6 gap-2">
-        {FOLDER_COLORS.map((entry) => {
+        {FOLDER_COLORS.map((entry, index) => {
           const active = entry.hex.toUpperCase() === color.toUpperCase()
           return (
             <button
               key={entry.id}
+              ref={(node) => {
+                swatches.current[index] = node
+              }}
               type="button"
               role="radio"
               aria-checked={active}
               aria-label={entry.name}
               title={entry.name}
+              tabIndex={index === focusIndex ? 0 : -1}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+                  event.preventDefault()
+                  moveFocus(index + 1)
+                } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+                  event.preventDefault()
+                  moveFocus(index - 1)
+                } else if (event.key === 'Home') {
+                  event.preventDefault()
+                  moveFocus(0)
+                } else if (event.key === 'End') {
+                  event.preventDefault()
+                  moveFocus(FOLDER_COLORS.length - 1)
+                }
+              }}
               onClick={() => onColor(entry.hex)}
               className="relative flex aspect-square w-full items-center justify-center rounded-full transition duration-150 hover:scale-[1.06] active:scale-95"
               style={{
