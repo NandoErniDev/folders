@@ -1,0 +1,8 @@
+node_modules/
+dist/
+shots/
+reference/
+test-assets/
+exports/
+*.log
+.DS_Store
