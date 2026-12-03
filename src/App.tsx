@@ -29,6 +29,8 @@ import {
 type DialogKind = 'apply' | 'about' | 'symbols' | 'new' | null
 type Busy = 'png' | 'icns' | 'copy' | 'import' | 'cutout' | null
 
+const DROP_ERROR = 'That drop was not an image. Try PNG, JPEG, WebP or SVG.'
+
 export default function App() {
   const { theme, toggleTheme } = useTheme()
   const { toasts, push, dismiss } = useToasts()
@@ -108,12 +110,16 @@ export default function App() {
       setBusy('import')
       try {
         const imported = await importImageFile(file)
-        setSubject({
-          kind: 'image',
-          src: imported.src,
-          aspect: imported.aspect,
-          name: imported.name,
-        })
+        // Replacing a subject keeps the layout the user already dialled in.
+        setSubject(
+          {
+            kind: 'image',
+            src: imported.src,
+            aspect: imported.aspect,
+            name: imported.name,
+          },
+          Boolean(current.subject),
+        )
         push(`Placed “${imported.name}” on the folder.`, 'success')
       } catch (error) {
         push(
@@ -126,7 +132,7 @@ export default function App() {
         setBusy(null)
       }
     },
-    [push, setSubject],
+    [current.subject, push, setSubject],
   )
 
   const openPicker = useCallback(() => fileInputRef.current?.click(), [])
@@ -182,7 +188,7 @@ export default function App() {
       event.preventDefault()
       const files = Array.from(event.dataTransfer.files).filter(isImageFile)
       if (files.length > 0) void acceptFiles(files)
-      else push('That drop was not an image. Try PNG, JPEG, WebP or SVG.', 'error')
+      else push(DROP_ERROR, 'error')
     }
     window.addEventListener('dragover', onDragOver)
     window.addEventListener('drop', onDrop)
@@ -347,9 +353,7 @@ export default function App() {
               title={title}
               onAdjust={patchAdjust}
               onFiles={(files) => void acceptFiles(files)}
-              onUnsupportedDrop={() =>
-                push('That drop was not an image. Try PNG, JPEG, WebP or SVG.', 'error')
-              }
+              onUnsupportedDrop={() => push(DROP_ERROR, 'error')}
               onOpenPicker={openPicker}
               onShowApply={() => setDialog('apply')}
             />
