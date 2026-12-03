@@ -101,7 +101,7 @@ export function ApplyDialog({ onClose, onCopy }: { onClose: () => void; onCopy: 
   return (
     <Dialog
       title="Apply it in Finder"
-      subtitle="Two reliable routes. Copy and paste works in every browser and needs no dragging."
+      subtitle="Two reliable routes, neither needs dragging. If your browser blocks clipboard images, download the PNG and paste that."
       onClose={onClose}
       footer={
         <>
