@@ -157,7 +157,7 @@ export function Stage({
           hasSubject ? 'cursor-grab active:cursor-grabbing' : '',
           moving ? 'cursor-grabbing' : '',
         ].join(' ')}
-        style={{ touchAction: hasSubject ? 'none' : 'auto' }}
+        style={{ touchAction: hasSubject ? 'pan-y' : 'auto' }}
       >
         <FolderArt
           svgRef={svgRef}

@@ -94,14 +94,6 @@ export function CopyIcon(props: IconProps) {
   )
 }
 
-export function ChevronDownIcon(props: IconProps) {
-  return (
-    <svg {...svgProps(props)}>
-      <path d="m6 9.5 6 6 6-6" />
-    </svg>
-  )
-}
-
 export function CloseIcon(props: IconProps) {
   return (
     <svg {...svgProps(props)}>
@@ -142,31 +134,6 @@ export function DragIcon(props: IconProps) {
     <svg {...svgProps(props)}>
       <path d="M12 3.5v10m0 0 3.2-3.2M12 13.5 8.8 10.3" />
       <path d="M5 14.5v3A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-3" />
-    </svg>
-  )
-}
-
-export function LayersIcon(props: IconProps) {
-  return (
-    <svg {...svgProps(props)}>
-      <path d="m12 4 8 4.2-8 4.2L4 8.2 12 4Z" />
-      <path d="m4 12.2 8 4.2 8-4.2M4 16.2l8 4.2 8-4.2" />
-    </svg>
-  )
-}
-
-export function CommandIcon(props: IconProps) {
-  return (
-    <svg {...svgProps(props)}>
-      <path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6Z" />
-    </svg>
-  )
-}
-
-export function ArrowRightIcon(props: IconProps) {
-  return (
-    <svg {...svgProps(props)}>
-      <path d="M4.5 12h15m0 0-5.5-5.5M19.5 12 14 17.5" />
     </svg>
   )
 }
