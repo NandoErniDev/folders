@@ -383,11 +383,11 @@ function MiniFolder({ palette }: { palette: Palette }) {
   return (
     <svg viewBox="0 0 64 50" className="h-[30px] w-[38px]" aria-hidden="true">
       <path
-        d="M3 12a6 6 0 0 1 6-6h15l4 5h29a4 4 0 0 1 4 4v27a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V12Z"
-        fill={palette.backTop}
+        d="M3 13C3 9.5 5.8 7 9.5 7H25c3 0 6 3.5 9 5.5H55c2.8 0 5 2 5 4.8V39c0 2.8-2.2 5-5 5H8c-2.8 0-5-2.2-5-5Z"
+        fill={palette.backUpper}
       />
-      <path d="M3 20a5 5 0 0 1 5-5h48a5 5 0 0 1 5 5v25a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V20Z" fill={palette.frontMid} />
-      <path d="M3 20a5 5 0 0 1 5-5h48a5 5 0 0 1 5 5v4H3v-4Z" fill="#FFFFFF" fillOpacity="0.16" />
+      <path d="M3 20c0-2.8 2.2-5 5-5h48c2.8 0 5 2.2 5 5v19c0 2.8-2.2 5-5 5H8c-2.8 0-5-2.2-5-5Z" fill={palette.frontMid} />
+      <path d="M3 20c0-2.8 2.2-5 5-5h48c2.8 0 5 2.2 5 5v2.5H3V20Z" fill="#FFFFFF" fillOpacity="0.32" />
     </svg>
   )
 }
