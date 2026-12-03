@@ -38,8 +38,9 @@ src/
   components/
     FolderArt.tsx         the vector folder + subject scene
     Stage.tsx             preview surface, drag/keys, footer actions
-    Inspector.tsx         subject, adjustments, colours, styles, symbol picker
-    Dialogs.tsx           apply-in-Finder, about, symbols
+    Inspector.tsx         subject, adjustments, colours, styles
+    SymbolPicker.tsx      searchable symbol grid
+    Dialogs.tsx           apply-in-Finder, about, symbols, new project
   lib/
     folder.ts             colours, styles, material palette, geometry
     color.ts              hex/HSL helpers, contrast, readable ink
@@ -78,9 +79,8 @@ The custom domain `folders.naerdev.ch` is a proxied CNAME to the Pages project.
   abstract-mark families. There is no cloud image-generation model behind the
   description field, so results are geometric and always available offline.
 - Dragging into Finder depends on the browser handing a real file to macOS. The app
-  puts `text/uri-list`, `DownloadURL` and a `Files` entry on the drag; when the system
-  refuses the drop, copying the PNG (⌘C equivalent) and pasting with ⌘V in Get Info is
-  the dependable route.
+  puts `DownloadURL` and a `Files` entry on the drag; when the system refuses the drop,
+  copying the PNG and pasting with ⌘V in Get Info is the dependable route.
 - "Remove flat background" works on images with a solid border-connected background;
   it refuses rather than guessing when the image is already transparent.
 - Safari and Firefox restrict clipboard reads; the ⌘V paste path is used there instead.
